@@ -254,7 +254,11 @@
     card.append(facts);
 
     // Where the money came from
-    if (committee.total > 0) card.append(...originBar(committee));
+    const locationsKnown = (committee.origins.unknown || 0) < committee.total;
+    if (committee.total > 0 && locationsKnown) card.append(...originBar(committee));
+    if (committee.total > 0 && !locationsKnown) {
+      card.append(make("p", { class: "facts", text: "This city's records don't include where donors live." }));
+    }
 
     // Folded-away detail: top donors and employers
     if (committee.top_donors.length) {
