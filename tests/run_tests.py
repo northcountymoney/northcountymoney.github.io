@@ -176,6 +176,32 @@ check("top donors are combined and sorted", committee["top_donors"],
 check("blank employers are left out of top employers", committee["top_employers"],
       [{"name": "SmallBoard.com", "amount": 350.0}])
 
+# ===== Website summary: measures linked to committees =====
+
+measure_rows = [{"measure_key": "sd-2022-D", "city": "San Diego", "election_date": "2022-11-08", "letter": "D",
+                 "official_title": "Project labor agreements", "summary": "Allows project labor agreements.",
+                 "result": "Passed, 57.8% yes", "source_url": "https://www.sandiego.gov/x.pdf"}]
+link_rows = [{"city": "San Diego", "committee_id": "9", "measure_key": "sd-2022-D", "position": "opposes"},
+             {"city": "San Diego", "committee_id": "9", "measure_key": "no-such-measure", "position": "supports"}]
+linked = build_site_data.measures_by_committee(measure_rows, link_rows)
+check("a committee gets its measure's letter, position and source",
+      [(m["letter"], m["position"], m["source_url"]) for m in linked[("San Diego", "9")]],
+      [("D", "opposes", "https://www.sandiego.gov/x.pdf")])
+committees = build_site_data.attach_measures(
+    [{"city": "San Diego", "committee_id": "9"}, {"city": "San Diego", "committee_id": "10"}], linked)
+check("committees without a measure get an empty list", committees[1]["measures"], [])
+
+# The real measure files must fit together
+real_measures = build_site_data.read_csv(build_site_data.MEASURES_FILE)
+real_links = build_site_data.read_csv(build_site_data.COMMITTEE_MEASURES_FILE)
+known_keys = {row["measure_key"] for row in real_measures}
+check("every committee link names a known measure",
+      [link["measure_key"] for link in real_links if link["measure_key"] not in known_keys], [])
+check("every position is supports or opposes",
+      [link["position"] for link in real_links if link["position"] not in ("supports", "opposes")], [])
+check("every measure links an official https source",
+      [row["measure_key"] for row in real_measures if not row["source_url"].startswith("https://")], [])
+
 # ===== New-filing checker: Del Mar page =====
 
 DEL_MAR_SAMPLE = (

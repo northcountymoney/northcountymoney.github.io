@@ -84,6 +84,14 @@
   .origin-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 0.85rem; color: var(--quiet-ink); margin: 6px 0 8px; }
   .origin-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
 
+  /* What a ballot-measure committee is for or against */
+  .measure-note {
+    background: var(--accent-soft); border-radius: 8px; padding: 10px 12px;
+    margin: 0 0 12px; font-size: 0.92rem;
+  }
+  .measure-note p { margin: 0 0 4px; }
+  .measure-note .result { color: var(--quiet-ink); }
+
   details { margin-top: 8px; }
   summary { cursor: pointer; color: var(--accent); }
   table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.92rem; }
@@ -216,9 +224,27 @@
     return make("table", {}, [make("tbody", {}, rows)]);
   }
 
+  // "Opposes Measure D (Nov 2022)" plus the official title, a plain summary and a source link
+  function measureNote(measure) {
+    const verb = measure.position === "opposes" ? "Opposes" : "Supports";
+    const note = make("div", { class: "measure-note" });
+    note.append(make("p", {}, [
+      make("strong", { text: `${verb} Measure ${measure.letter}` }),
+      ` (${monthAndYear(measure.election_date)}): ${measure.summary}`,
+    ]));
+    note.append(make("p", { class: "result" }, [
+      `${measure.result}. `,
+      make("a", { href: measure.source_url, rel: "noopener", text: "Official measure details" }),
+    ]));
+    return note;
+  }
+
   function committeeCard(committee) {
     const card = make("article", { class: "committee" });
     card.append(make("h2", { text: committee.committee_name }));
+
+    // Ballot-measure committees: say what the measure was
+    for (const measure of committee.measures || []) card.append(measureNote(measure));
 
     // Headline facts: type, total, count, dates
     const facts = make("p", { class: "facts" });
@@ -242,6 +268,12 @@
     return card;
   }
 
+  // A committee's name plus its measures ("measure d", summary), so searching "Measure D" finds both sides
+  function searchableText(committee) {
+    const measureWords = (committee.measures || []).map(m => `measure ${m.letter} ${m.summary}`);
+    return [committee.committee_name, ...measureWords].join(" ").toLowerCase();
+  }
+
   // ===== The list for the chosen city =====
   function drawCommittees() {
     const searchWords = searchBox.value.trim().toLowerCase();
@@ -250,7 +282,7 @@
     const matching = siteData.committees.filter(committee =>
       committee.city === chosenCity &&
       (chosenType === "all" || typeGroup(committee) === chosenType) &&
-      committee.committee_name.toLowerCase().includes(searchWords)
+      searchableText(committee).includes(searchWords)
     );
 
     committeeList.replaceChildren();
