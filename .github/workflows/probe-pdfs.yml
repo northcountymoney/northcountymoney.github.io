@@ -8,7 +8,12 @@ jobs:
     steps:
       - run: |
           B="https://portal.laserfiche.com/Portal"
-          curl -sL --max-redirs 8 -b jar -c jar -A "Mozilla/5.0" "$B/DocView.aspx?id=943125&repo=r-d8c5c08d" -o dv.html
-          echo ---DOCVIEW; cat dv.html | tr -s '\r\n' '\n' | head -80
-          echo ---PDF; curl -s -b jar -c jar -A "Mozilla/5.0" "$B/GeneratePDF10.aspx?id=943125&repo=r-d8c5c08d"
-          echo; echo ---TEXT; curl -s -b jar -A "Mozilla/5.0" "$B/DocView.aspx?id=943125&repo=r-d8c5c08d&pdf=1" -o /dev/null -w "%{http_code} %{content_type}\n"
+          H=(-b jar -c jar -A "Mozilla/5.0")
+          curl -s "${H[@]}" "$B/DocView.aspx?id=943125&repo=r-d8c5c08d" -o /dev/null
+          t() { echo "## $1"; curl -s "${H[@]}" -o o.bin -w "%{http_code} %{content_type} %{size_download}\n" "${@:2}"; file o.bin | cut -c1-150; }
+          t tile-nopageid "$B/Helper/TileData.aspx?repo=r-d8c5c08d&docID=943125&x=0&y=0&pageNum=3&scale=1875&ro=0&showAnn=1&search="
+          t tile-pageid "$B/Helper/TileData.aspx?repo=r-d8c5c08d&docID=943125&x=0&y=0&pageNum=1&scale=1875&ro=0&showAnn=1&pageID=5544759&search="
+          t thumb "$B/ThumbnailImageData.aspx?&dId=943125&pageNum=3&repo=r-d8c5c08d"
+          for body in '{"repoName":"r-d8c5c08d","docId":943125,"pageNum":3}' '{"repoName":"r-d8c5c08d","entryId":943125,"pageNum":3}' '{"docID":943125,"pageNum":3,"repo":"r-d8c5c08d"}'; do
+            echo "## text $body"; curl -s "${H[@]}" -H "Content-Type: application/json; charset=utf-8" -X POST -d "$body" "$B/DocumentService.aspx/GetTextHtmlForPage" | head -c 400; echo
+          done
