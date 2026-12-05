@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "fetch"))
 
 import contribution_format  # noqa: E402
 import san_diego  # noqa: E402
+import build_site_data  # noqa: E402
 
 failures = []
 
@@ -132,6 +133,47 @@ check("the summary sheet's end date also covers a 497", len(result), 0)
 # 497 Part 2 rows are money the committee gave away, not received
 result = san_diego.build_contributions([one_year(late=[late_row(Form_Type="F497P2")])])
 check("497 contributions made are ignored", len(result), 0)
+
+# ===== Website summary =====
+
+def shared_row(**changes):
+    """A row already in the shared format, as read back from a city CSV."""
+    row = {"city": "Encinitas", "committee_id": "1", "committee_name": "Pat Lee for Council",
+           "committee_type": "candidate", "filing_url": "https://example.gov/1",
+           "contributor_name": "Amit Agarwal", "contributor_city": "Encinitas",
+           "contributor_state": "CA", "contributor_employer": "SmallBoard.com",
+           "date": "2026-10-12", "amount": "100"}
+    row.update(changes)
+    return row
+
+
+check("same city counts as this city", build_site_data.money_origin(shared_row()), "this_city")
+check("city names match regardless of case",
+      build_site_data.money_origin(shared_row(contributor_city="ENCINITAS")), "this_city")
+check("another CA city is elsewhere in CA",
+      build_site_data.money_origin(shared_row(contributor_city="Carlsbad")), "elsewhere_in_ca")
+check("another state is out of state",
+      build_site_data.money_origin(shared_row(contributor_city="Reno", contributor_state="NV")), "out_of_state")
+check("no city or state is unknown",
+      build_site_data.money_origin(shared_row(contributor_city="", contributor_state="")), "unknown")
+
+summaries = build_site_data.summarize_committees([
+    shared_row(amount="100", date="2026-10-12"),
+    shared_row(amount="250", date="2026-03-01", contributor_city="Reno", contributor_state="NV"),
+    shared_row(amount="50", date="", contributor_name="Jo Park", contributor_employer=""),
+])
+committee = summaries[0]
+check("one committee summary", len(summaries), 1)
+check("total adds every contribution", committee["total"], 400.0)
+check("count includes every contribution", committee["contribution_count"], 3)
+check("first and last dates ignore blanks", (committee["first_date"], committee["last_date"]),
+      ("2026-03-01", "2026-10-12"))
+check("origins add up by place", committee["origins"],
+      {"this_city": 150.0, "elsewhere_in_ca": 0.0, "out_of_state": 250.0, "unknown": 0.0})
+check("top donors are combined and sorted", committee["top_donors"],
+      [{"name": "Amit Agarwal", "amount": 350.0}, {"name": "Jo Park", "amount": 50.0}])
+check("blank employers are left out of top employers", committee["top_employers"],
+      [{"name": "SmallBoard.com", "amount": 350.0}])
 
 # ===== Report =====
 
