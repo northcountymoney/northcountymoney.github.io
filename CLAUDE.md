@@ -15,7 +15,7 @@ reference. Personal, non-commercial side project.
 - `fetch/san_diego.py` downloads eFile-SD's yearly CAL-format XLSX files and
   writes `data/contributions/san-diego.csv`. Only `openpyxl` is needed (`requirements.txt`).
 - `fetch/solana_beach.py` reads the hand-saved eRetrieval exports in
-  `data/solana-beach-exports/*.xls` (needs `xlrd`) and writes
+  `data/solana-beach-exports/*.xls` (gitignored; needs `xlrd`) and writes
   `data/contributions/solana-beach.csv`. The export has no donor location,
   employer or committee ID.
 - `fetch/build_site_data.py` shrinks all city CSVs into `site-data.json`, which
@@ -36,8 +36,12 @@ reference. Personal, non-commercial side project.
 
 ## Rules for this project
 
-- **Privacy:** never publish street addresses (Gov. Code 84616), only city,
-  state, ZIP, employer and occupation. The website loads nothing from other
+- **Privacy:** never publish street addresses (Gov. Code 84616). Never name
+  individual donors: `lump_individual_contributions()` sums people into
+  "Individual contributions" rows (per filing, city, state and ZIP, no
+  employer or occupation) before any CSV is written, and the checker rejects
+  a named person. Groups stay named. Raw exports that name people (Solana
+  Beach `.xls`) are gitignored and never committed. The website loads nothing from other
   domains: no analytics, fonts, maps or CDNs.
 - **Polite fetching:** obey each site's robots.txt and crawl delay, fetch at
   most daily, and send the plain `USER_AGENT`. Solana Beach's host forbids all

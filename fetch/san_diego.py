@@ -25,6 +25,7 @@ from contribution_format import (
     clean_text,
     committee_type_from_code,
     contributor_type_from_code,
+    lump_individual_contributions,
     date_from_state_format,
     five_digit_zip,
     person_or_group_name,
@@ -257,6 +258,9 @@ def build_contributions(years_of_sheets):
             continue  # already counted on a Form 460
         contributions.append(convert_late_contribution(row, committee_types.get(committee_id, "")))
 
+    # Individual donors are summed, never named
+    contributions = lump_individual_contributions(contributions)
+
     # A stable order (committee, then date) so the files diff cleanly day to day
     contributions.sort(key=lambda c: (c["committee_name"], c["date"], c["contributor_name"], c["amount"]))
     return contributions
@@ -283,7 +287,7 @@ def main():
         "note": "Electronically filed statements only; paper filings are not included.",
     }
     write_csv(contributions, OUTPUT_CSV)
-    about["contribution_count"] = len(contributions)
+    about["row_count"] = len(contributions)  # individual gifts are summed, so rows are not gifts
     write_about(about, OUTPUT_ABOUT)
     print(f"Wrote {len(contributions)} contributions to {OUTPUT_CSV.name}")
 
