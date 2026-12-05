@@ -14,6 +14,8 @@ reference. Personal, non-commercial side project.
   helpers; `data/schema.md` documents it. Every source converts into it.
 - `fetch/san_diego.py` downloads eFile-SD's yearly CAL-format XLSX files and
   writes `data/contributions/san-diego.csv`. Only `openpyxl` is needed (`requirements.txt`).
+- `fetch/build_site_data.py` shrinks all city CSVs into `site-data.json`, which
+  `index.html` (the whole site, one file) reads.
 - Run tests with `python3 tests/run_tests.py` (no installs). Keep conversion
   logic in plain functions that take lists of dictionaries so tests need no
   network or Excel files. Add a test for every rule change or bug fix.

@@ -14,6 +14,7 @@ Cal-Access. Small-city filings are not: they sit in PDFs and city portals.
 | `fetch/` | One script per source, each converting to the shared format |
 | `data/contributions/` | The dataset: `<city>.csv` plus `<city>.about.json` (see `data/schema.md`) |
 | `tests/` | `python3 tests/run_tests.py`, no installs needed |
+| `index.html` + `site-data.json` | The website, and the small summary it reads |
 
 ## Sources
 
@@ -29,6 +30,8 @@ Cal-Access. Small-city filings are not: they sit in PDFs and city portals.
 ```
 pip install -r requirements.txt
 python3 fetch/san_diego.py
+python3 fetch/build_site_data.py    # rebuild site-data.json
+python3 -m http.server              # then open localhost:8000
 ```
 
 These are public records. Figures are as filed with each city and may be
