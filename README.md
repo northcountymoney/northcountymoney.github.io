@@ -13,8 +13,10 @@ Cal-Access. Small-city filings are not: they sit in PDFs and city portals.
 | --- | --- |
 | `fetch/` | One script per source, each converting to the shared format |
 | `data/contributions/` | The dataset: `<city>.csv` plus `<city>.about.json` (see `data/schema.md`) |
+| `data/filings-seen.csv` | Every Del Mar and Encinitas PDF filing found, and whether it is entered yet |
 | `tests/` | `python3 tests/run_tests.py`, no installs needed |
 | `index.html` + `site-data.json` | The website, and the small summary it reads |
+| `ENTERING-FILINGS.md` | How to type in a PDF filing or add a Solana Beach export |
 
 ## Sources
 
@@ -29,10 +31,14 @@ Cal-Access. Small-city filings are not: they sit in PDFs and city portals.
 
 ```
 pip install -r requirements.txt
-python3 fetch/san_diego.py
+python3 fetch/san_diego.py          # download San Diego
+python3 fetch/check_new_filings.py  # list new Del Mar and Encinitas PDFs
 python3 fetch/build_site_data.py    # rebuild site-data.json
 python3 -m http.server              # then open localhost:8000
 ```
+
+A GitHub Action (`.github/workflows/update-data.yml`) runs these every
+morning and keeps a "Filings to enter" issue up to date.
 
 These are public records. Figures are as filed with each city and may be
 amended later; always check the linked original filing.

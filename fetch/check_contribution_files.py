@@ -1,0 +1,82 @@
+"""Check every data/contributions/<city>.csv before it goes on the website.
+
+Hand-typed rows are easy to get slightly wrong, so this catches the common
+slips: a missing column, a date in the wrong format, an amount with a "$",
+a ZIP+4, a street address typed into the city column, or a missing link to
+the original filing.
+
+Run it with:  python3 fetch/check_contribution_files.py
+It prints each problem with its file and line, and exits with an error if
+there are any (so the tests and the daily Action stop before publishing).
+"""
+
+import csv
+import re
+import sys
+from pathlib import Path
+
+from contribution_format import FIELDS, STREET_NUMBER_PATTERN
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+CONTRIBUTIONS_FOLDER = REPO_ROOT / "data" / "contributions"
+
+DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+ZIP_PATTERN = re.compile(r"^(\d{5})?$")
+
+
+def problems_in_row(row):
+    """A list of plain-English problems with one contribution row (empty if fine)."""
+    problems = []
+
+    if not row["city"] or not row["committee_name"] or not row["contributor_name"]:
+        problems.append("city, committee_name and contributor_name are required")
+
+    if not DATE_PATTERN.match(row["date"]):
+        problems.append(f"date should look like 2026-10-12, not {row['date']!r}")
+
+    try:
+        float(row["amount"])
+    except ValueError:
+        problems.append(f"amount should be a plain number like 250.00, not {row['amount']!r}")
+
+    if not ZIP_PATTERN.match(row["contributor_zip"]):
+        problems.append(f"contributor_zip should be 5 digits or blank, not {row['contributor_zip']!r}")
+
+    if STREET_NUMBER_PATTERN.match(row["contributor_city"]):
+        problems.append("contributor_city looks like a street address; never enter street addresses")
+
+    if not row["filing_url"].startswith("https://"):
+        problems.append("filing_url must link to the original filing (https://...)")
+
+    return problems
+
+
+def problems_in_file(csv_path):
+    """Every problem in one CSV file, each starting with its file name and line."""
+    with Path(csv_path).open(encoding="utf-8") as csv_file:
+        reader = csv.DictReader(csv_file)
+        if reader.fieldnames != FIELDS:
+            return [f"{Path(csv_path).name}: the header must be exactly: {','.join(FIELDS)}"]
+
+        problems = []
+        for line_number, row in enumerate(reader, start=2):
+            for problem in problems_in_row(row):
+                problems.append(f"{Path(csv_path).name} line {line_number}: {problem}")
+        return problems
+
+
+def main():
+    all_problems = []
+    for csv_path in sorted(CONTRIBUTIONS_FOLDER.glob("*.csv")):
+        all_problems += problems_in_file(csv_path)
+
+    if all_problems:
+        print(f"{len(all_problems)} problem(s) found:")
+        print("\n".join(all_problems[:200]))
+        return 1
+    print("All contribution files look right.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -16,6 +16,9 @@ reference. Personal, non-commercial side project.
   writes `data/contributions/san-diego.csv`. Only `openpyxl` is needed (`requirements.txt`).
 - `fetch/build_site_data.py` shrinks all city CSVs into `site-data.json`, which
   `index.html` (the whole site, one file) reads.
+- `fetch/check_new_filings.py` lists Del Mar and Encinitas PDF filings in
+  `data/filings-seen.csv`; `fetch/check_contribution_files.py` checks every
+  contribution CSV, including hand-entered ones. See `ENTERING-FILINGS.md`.
 - Run tests with `python3 tests/run_tests.py` (no installs). Keep conversion
   logic in plain functions that take lists of dictionaries so tests need no
   network or Excel files. Add a test for every rule change or bug fix.
