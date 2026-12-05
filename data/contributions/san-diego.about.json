@@ -1,1 +1,8 @@
-{"city":"San Diego","source":"https://efile.sandiego.gov/public/search/campaign/bulk-export","years":"2022-2026","fetched_at":"2026-12-05T17:48+00:00"}
+{
+  "city": "San Diego",
+  "source": "https://efile.sandiego.gov/public/search/campaign/bulk-export",
+  "years": "2022-2026",
+  "fetched_at": "2026-12-05T18:37+00:00",
+  "note": "Electronically filed statements only; paper filings are not included.",
+  "contribution_count": 59444
+}
