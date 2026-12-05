@@ -14,7 +14,7 @@ jobs:
           import csv,sys
           for i,r in enumerate(csv.reader(sys.stdin)): print(i, r[3])
           " | while read n url; do
-            curl -sL --max-redirs 5 -A "Mozilla/5.0" -o "pdfs/$n.pdf" "$url"; sleep 3
+            curl -sL -m 90 --retry 2 --max-redirs 5 -A "Mozilla/5.0" -o "pdfs/$n.pdf" "$url" || echo "FAILED $n $url"; sleep 2
           done
           ls -l pdfs; file pdfs/* | head -20
           pip install -q pdf2image 2>/dev/null; sudo apt-get install -y -q poppler-utils >/dev/null 2>&1
