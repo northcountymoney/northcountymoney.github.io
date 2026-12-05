@@ -17,6 +17,8 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DATA_FOLDER = REPO_ROOT / "data" / "contributions"
+MEASURES_FILE = REPO_ROOT / "data" / "measures.csv"                 # official measure titles and summaries
+COMMITTEE_MEASURES_FILE = REPO_ROOT / "data" / "committee-measures.csv"  # which committee is for or against which measure
 OUTPUT_FILE = REPO_ROOT / "site-data.json"
 
 TOP_LIST_LENGTH = 10  # donors and employers shown per committee
@@ -103,6 +105,46 @@ def summarize_committees(rows):
     return sorted(committees.values(), key=lambda c: (c["city"], -c["total"]))
 
 
+def read_csv(csv_path):
+    """Read a small CSV into a list of dictionaries (empty if the file is missing)."""
+    if not Path(csv_path).exists():
+        return []
+    with Path(csv_path).open(encoding="utf-8") as csv_file:
+        return list(csv.DictReader(csv_file))
+
+
+def measures_by_committee(measure_rows, link_rows):
+    """For each (city, committee ID), the measures it supports or opposes, with their details.
+
+    Committee names like "San Diegans Against Discrimination, Opposing Measure D"
+    don't say what Measure D was, so each link carries the measure's official
+    title, a plain summary, the result and a link to the official source.
+    """
+    measures = {row["measure_key"]: row for row in measure_rows}
+    linked = defaultdict(list)
+    for link in link_rows:
+        measure = measures.get(link["measure_key"])
+        if measure is None:
+            continue  # the tests flag unknown keys; never show a half-filled link
+        linked[(link["city"], link["committee_id"])].append({
+            "position": link["position"],
+            "letter": measure["letter"],
+            "election_date": measure["election_date"],
+            "official_title": measure["official_title"],
+            "summary": measure["summary"],
+            "result": measure["result"],
+            "source_url": measure["source_url"],
+        })
+    return linked
+
+
+def attach_measures(committees, linked_measures):
+    """Add a "measures" list (often empty) to every committee summary."""
+    for committee in committees:
+        committee["measures"] = linked_measures.get((committee["city"], committee["committee_id"]), [])
+    return committees
+
+
 def read_sources(data_folder):
     """Collect each city's about.json note, so the site can say where data came from."""
     return [
@@ -118,7 +160,10 @@ def main():
     site_data = {
         "built_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="minutes"),
         "sources": read_sources(DATA_FOLDER),
-        "committees": summarize_committees(rows),
+        "committees": attach_measures(
+            summarize_committees(rows),
+            measures_by_committee(read_csv(MEASURES_FILE), read_csv(COMMITTEE_MEASURES_FILE)),
+        ),
     }
     OUTPUT_FILE.write_text(json.dumps(site_data, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"Summarized {len(rows)} contributions into {len(site_data['committees'])} committees")

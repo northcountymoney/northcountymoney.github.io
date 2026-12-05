@@ -19,6 +19,11 @@ reference. Personal, non-commercial side project.
 - `fetch/check_new_filings.py` lists Del Mar and Encinitas PDF filings in
   `data/filings-seen.csv`; `fetch/check_contribution_files.py` checks every
   contribution CSV, including hand-entered ones. See `ENTERING-FILINGS.md`.
+- `data/measures.csv` holds each measure's official title, a plain neutral
+  summary, the result and an official source link (City Clerk or Registrar);
+  `data/committee-measures.csv` links committees to measures they support or
+  oppose. Only link a committee when its name or filings name the measure, and
+  only write summaries from the official ballot text, never from news or memory.
 - Run tests with `python3 tests/run_tests.py` (no installs). Keep conversion
   logic in plain functions that take lists of dictionaries so tests need no
   network or Excel files. Add a test for every rule change or bug fix.
