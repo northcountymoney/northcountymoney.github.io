@@ -292,7 +292,12 @@ def fetch_url(url):
     except urllib.error.HTTPError as error:
         if error.code == 404:
             return None
-        raise
+        # Say who refused and why (a Cloudflare challenge looks different from a missing file)
+        reason = f"HTTP {error.code} from {error.headers.get('Server', '?')}"
+        if error.headers.get("cf-mitigated"):
+            reason += f", Cloudflare: {error.headers['cf-mitigated']}"
+        page_title = error.read(2000).decode("utf-8", "replace").split("<title>")[-1].split("</title>")[0]
+        raise RuntimeError(f"{reason}; page title: {page_title.strip()[:80]!r}") from None
 
 
 def find_sheet(sheet_names, hints):
