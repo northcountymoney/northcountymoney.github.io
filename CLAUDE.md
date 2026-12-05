@@ -5,8 +5,8 @@ Guidance for Claude Code when working in this repository.
 ## What this is
 
 North County Money (https://northcountymoney.github.io): a dataset and static website showing who funds candidates and measures in
-Del Mar, Solana Beach and Encinitas (CA), with the City of San Diego as a
-reference. Personal, non-commercial side project.
+Del Mar, Solana Beach, Encinitas, Carlsbad, Oceanside, Escondido and Poway
+(CA), with the City of San Diego as a reference. Personal, non-commercial side project.
 
 ## Layout and commands
 
@@ -18,6 +18,15 @@ reference. Personal, non-commercial side project.
   `data/solana-beach-exports/*.xls` (gitignored; needs `xlrd`) and writes
   `data/contributions/solana-beach.csv`. The export has no donor location,
   employer or committee ID.
+- `fetch/netfile.py` downloads NetFile's yearly zipped Excel exports for
+  Oceanside, Carlsbad, Escondido and Poway and writes one CSV per city. It
+  checks robots.txt first and finds sheets and columns by name, refusing to
+  write a city whose files lack a needed column. `--check-only` prints sheet
+  and column names. NetFile's robots.txt allows plain scripts but blocks AI
+  agents, so never open NetFile pages from Claude. Cloudflare challenges
+  GitHub Actions (403 "Just a moment..."), so it is not in the daily Action;
+  never try to get around the challenge. Files saved by hand in the gitignored
+  `data/netfile-exports/` (`efile_<code>_<year>.zip`) are used instead.
 - `fetch/build_site_data.py` shrinks all city CSVs into `site-data.json`, which
   `index.html` (the whole site, one file) reads.
 - `fetch/check_new_filings.py` lists Del Mar and Encinitas PDF filings in

@@ -4,6 +4,7 @@ No installs needed: the tests feed small hand-made rows straight into the
 conversion code, without downloading or opening any Excel file.
 """
 
+import datetime
 import sys
 from pathlib import Path
 
@@ -17,6 +18,7 @@ import check_new_filings  # noqa: E402
 import check_filing_totals  # noqa: E402
 import solana_beach  # noqa: E402
 import outside_spending  # noqa: E402
+import netfile  # noqa: E402
 
 failures = []
 
@@ -421,6 +423,98 @@ check("payments by one spender on one target are added together",
       [(e["spender"], e["amount"]) for e in summary[0]["entries"]], [("Other PAC", 500.0), ("Some PAC", 150.0)])
 check("a target's total adds every spender", summary[0]["total"], 650.0)
 check("the real spending file passes its own checks", outside_spending.all_problems(outside_spending.read_rows()), [])
+
+# ===== NetFile cities (Oceanside, Carlsbad, Escondido, Poway) =====
+
+def nf_row(**changes):
+    """A Form 460 Schedule A row shaped like NetFile's export; Excel gives real dates."""
+    row = {
+        "Filer_ID": "1470001", "Filer_NamL": "Sam Ortiz for Council 2026", "Committee_Type": "C",
+        "Report_Num": "000", "Rpt_Date": datetime.datetime(2026, 10, 23),
+        "From_Date": datetime.datetime(2026, 9, 21), "Thru_Date": datetime.datetime(2026, 10, 17),
+        "Form_Type": "A", "Tran_ID": "INC1", "Entity_Cd": "IND",
+        "Tran_NamL": "Agarwal", "Tran_NamF": "Amit", "Tran_City": "Carlsbad", "Tran_State": "CA",
+        "Tran_Zip4": "92008-1234", "Tran_Emp": "SmallBoard.com", "Tran_Occ": "CEO",
+        "Tran_Date": datetime.datetime(2026, 10, 1), "Tran_Amt1": 250.0,
+    }
+    row.update(changes)
+    return row
+
+
+def nf_late_row(**changes):
+    """A Form 497 part 1 row (money received) shaped like NetFile's export."""
+    row = {
+        "Filer_ID": "1470001", "Filer_NamL": "Sam Ortiz for Council 2026", "Report_Num": "000",
+        "Rpt_Date": datetime.datetime(2026, 10, 26), "Form_Type": "F497P1", "Tran_ID": "L1",
+        "Entity_Cd": "COM", "Enty_NamL": "Builders PAC", "Enty_City": "Vista", "Enty_ST": "CA",
+        "Enty_Zip4": "92083", "Ctrib_Date": datetime.datetime(2026, 10, 25), "Amount": 2000.0,
+    }
+    row.update(changes)
+    return row
+
+
+def nf_year(regular=(), late=(), summary=()):
+    return {"regular": list(regular), "late": list(late), "summary": list(summary)}
+
+
+def nf_build(*years):
+    return netfile.build_contributions(list(years), "Carlsbad", "CAR")
+
+
+check("NetFile: Excel dates become YYYY-MM-DD", netfile.iso_date(datetime.datetime(2026, 10, 1, 0, 0)), "2026-10-01")
+check("NetFile: US-style dates are read", netfile.iso_date("10/01/2026"), "2026-10-01")
+check("NetFile: state-style dates are read", netfile.iso_date("20261001"), "2026-10-01")
+check("NetFile: nonsense dates become blank", netfile.iso_date("soon"), "")
+
+result = nf_build(nf_year(regular=[nf_row()]))
+check("NetFile: a person is summed, never named",
+      [(c["contributor_name"], c["contributor_employer"], c["amount"]) for c in result],
+      [("Individual contributions", "", 250.0)])
+check("NetFile: shared fields are filled",
+      {k: result[0][k] for k in ("city", "committee_type", "contributor_zip", "date", "filing_id", "filing_url")},
+      {"city": "Carlsbad", "committee_type": "candidate", "contributor_zip": "92008", "date": "2026-10-01",
+       "filing_id": "1470001-2026-10-17-000", "filing_url": "https://public.netfile.com/pub2/?AID=CAR"})
+
+result = nf_build(nf_year(regular=[nf_row(Entity_Cd="OTH", Tran_NamL="Coast Builders Inc", Tran_NamF="",
+                                          Tran_City="12 Main Street")]))
+check("NetFile: groups stay named and a street in the city box is dropped",
+      [(c["contributor_name"], c["contributor_city"]) for c in result], [("Coast Builders Inc", "")])
+
+original = nf_row(Entity_Cd="OTH", Tran_NamL="Old Co", Tran_NamF="", Tran_ID="X1")
+amended = nf_row(Entity_Cd="OTH", Tran_NamL="New Co", Tran_NamF="", Tran_ID="X2", Report_Num="001")
+check("NetFile: only the newest amendment of a report counts",
+      [c["contributor_name"] for c in nf_build(nf_year(regular=[original, amended]))], ["New Co"])
+
+first_copy = nf_row(Entity_Cd="OTH", Tran_NamL="Same Co")
+second_copy = nf_row(Entity_Cd="OTH", Tran_NamL="Same Co", Thru_Date=datetime.datetime(2026, 12, 31),
+                     From_Date=datetime.datetime(2026, 10, 18))
+check("NetFile: a transaction on two overlapping reports counts once",
+      len(nf_build(nf_year(regular=[first_copy]), nf_year(regular=[second_copy]))), 1)
+
+covered = nf_late_row(Ctrib_Date=datetime.datetime(2026, 10, 10))
+check("NetFile: a 497 already on a 460 is dropped",
+      [c["source_form"] for c in nf_build(nf_year(regular=[nf_row()], late=[covered]))], ["460-A"])
+check("NetFile: a 497 after the last 460 is kept, with the committee's type",
+      [(c["source_form"], c["committee_type"]) for c in nf_build(nf_year(regular=[nf_row()], late=[nf_late_row()]))
+       if c["source_form"] == "497"], [("497", "candidate")])
+check("NetFile: money a committee gave (497 part 2) is not a contribution",
+      nf_build(nf_year(late=[nf_late_row(Form_Type="F497P2")])), [])
+
+late_original = nf_late_row()
+late_other = nf_late_row(Tran_ID="L2", Enty_NamL="Other PAC", Amount=500.0)
+late_amended = nf_late_row(Report_Num="001", Rpt_Date=datetime.datetime(2026, 10, 28), Amount=2100.0)
+check("NetFile: an amended 497 replaces its original without dropping other 497s",
+      sorted((c["contributor_name"], c["amount"]) for c in nf_build(nf_year(late=[late_original, late_other, late_amended]))),
+      [("Builders PAC", 2100.0), ("Other PAC", 500.0)])
+
+check("NetFile: an ID Excel read as a decimal stays whole",
+      nf_build(nf_year(regular=[nf_row(Filer_ID=1470001.0)]))[0]["committee_id"], "1470001")
+check("NetFile: a sheet without amounts is caught", netfile.missing_values(["Filer_ID", "Filer_NamL", "Tran_NamL", "Tran_Date"]),
+      ["amount"])
+check("NetFile: the expected sheet names are found",
+      [netfile.find_sheet(["Summary", "A-Contributions", "F497P2-Contributions", "F497P1-Contributions"], hints)
+       for hints in (netfile.REGULAR_SHEET_HINTS, netfile.LATE_SHEET_HINTS, netfile.SUMMARY_SHEET_HINTS)],
+      ["A-Contributions", "F497P1-Contributions", "Summary"])
 
 # ===== Report =====
 

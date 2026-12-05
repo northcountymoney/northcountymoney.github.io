@@ -11,7 +11,7 @@ Each city gets its own file, `data/contributions/<city>.csv`, next to a small
 | `committee_name` | Committee name as filed | `Pat Lee for Council 2026` |
 | `committee_type` | `candidate`, `measure`, `general`, `primarily-formed`, or blank | `candidate` |
 | `source_form` | `460-A` (regular report, Schedule A), `460-C` (gifts of goods or services, Schedule C) or `497` (late, 24-hour report) | `460-A` |
-| `filing_id` | The filing's ID in the city's system (Solana Beach: its filing date) | `300072408` |
+| `filing_id` | The filing's ID in the city's system (Solana Beach: its filing date; NetFile cities: committee ID, period end or filing date, and amendment number, like `1470001-2026-10-17-000`) | `300072408` |
 | `contributor_name` | The group's name as filed; people are always `Individual contributions` | `Builders PAC` |
 | `contributor_type` | `person`, `committee`, `party`, `small-contributor-committee`, `other` | `person` |
 | `contributor_city` | City as filed | `San Diego` |

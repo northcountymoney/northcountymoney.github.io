@@ -3,3 +3,5 @@ __pycache__/
 filings-to-enter.md
 # Raw Solana Beach exports name every donor; only the summed CSV is committed
 data/solana-beach-exports/
+# Raw NetFile exports name every donor; only the summed CSVs are committed
+data/netfile-exports/
