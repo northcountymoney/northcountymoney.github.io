@@ -23,8 +23,12 @@ committee's next Form 460, enter it only once, from the 460.
 
 Solana Beach's portal forbids robots, so after each filing deadline:
 
-1. Open [CampaignDocs eRetrieval](https://www.southtechhosting.com/SolanaBeachCity/CampaignDocsWebRetrieval/),
-   choose **Advanced Search**, search contributions, and download the Excel file.
-2. Save it in `data/solana-beach-exports/`.
+1. Open [Advanced Search](https://www.southtechhosting.com/SolanaBeachCity/CampaignDocsWebRetrieval/Search/SearchByAdvanced.aspx),
+   leave the fields blank, tick **Show Transactions** and click **Search**.
+2. Click **Export Search Results To Excel**.
+3. Save the file in `data/solana-beach-exports/` named with the date, like
+   `2027-01-31-export.xls`, and commit it. Older exports can stay: each
+   filing is taken from the newest file that has it.
 
-An importer for that Excel file comes next, once a sample export is saved.
+The daily update (or `python3 fetch/solana_beach.py`) turns the exports into
+`data/contributions/solana-beach.csv`.

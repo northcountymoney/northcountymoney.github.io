@@ -15,6 +15,7 @@ import san_diego  # noqa: E402
 import build_site_data  # noqa: E402
 import check_new_filings  # noqa: E402
 import check_filing_totals  # noqa: E402
+import solana_beach  # noqa: E402
 
 failures = []
 
@@ -281,6 +282,64 @@ for real_file in sorted(check_contribution_files.CONTRIBUTIONS_FOLDER.glob("*.cs
     real_rows += check_filing_totals.read_csv(real_file)
 check("every real filing adds up to its printed total",
       check_filing_totals.total_mismatches(real_rows, check_filing_totals.read_csv(check_filing_totals.TOTALS_FILE)), [])
+
+# ===== Solana Beach: hand-saved Excel exports =====
+
+def sb_row(**changes):
+    """A row shaped like the eRetrieval Advanced Search export."""
+    row = {"Filer Name": "Pat Lee for Solana Beach City Council 2026",
+           "Form Type": "460  Recipient Committee Campaign Statement, Form 460", "Amendment #": "0",
+           "Filing Date": 46288.5, "Filing Period Covered": "7/1/2026 - 9/19/2026",
+           "Entity Name": "Amanda Wallace", "Transaction Type": "Monetary Contributions Received",
+           "Transaction Date": "07/01/2026", "Amount": 250.0}
+    row.update(changes)
+    return row
+
+
+check("US dates become ISO", solana_beach.us_date_to_iso("08/16/2022"), "2022-08-16")
+check("a date range is not a date", solana_beach.us_date_to_iso("06/18/2024 - 12/31/2024"), "")
+check("a period's end date", solana_beach.period_end("7/1/2024 - 9/21/2024"), "2024-09-21")
+check("committee IDs come from the name",
+      solana_beach.committee_id_from_name("Yes on Measure S"), "sb-yes-on-measure-s")
+check("measure committees are recognized", solana_beach.committee_type_from_name("Yes on Measure S"), "measure")
+check("other committees are candidates",
+      solana_beach.committee_type_from_name("Lesa Heebner for Mayor 2024"), "candidate")
+
+result = solana_beach.build_contributions([sb_row()])
+check("a Solana Beach contribution in shared format", result[0], {
+    "city": "Solana Beach", "committee_id": "sb-pat-lee-for-solana-beach-city-council-2026",
+    "committee_name": "Pat Lee for Solana Beach City Council 2026", "committee_type": "candidate",
+    "source_form": "460-A", "filing_id": "", "contributor_name": "Amanda Wallace", "contributor_type": "",
+    "contributor_city": "", "contributor_state": "", "contributor_zip": "",
+    "contributor_employer": "", "contributor_occupation": "", "date": "2026-07-01", "amount": 250.0,
+    "filing_url": solana_beach.SOURCE_PAGE,
+})
+
+result = solana_beach.build_contributions([
+    sb_row(),
+    sb_row(**{"Transaction Type": "Payments Made", "Entity Name": "Print Shop"}),
+    sb_row(**{"Transaction Type": "Loans Received", "Entity Name": "Pat Lee"}),
+])
+check("payments and loans are not contributions", len(result), 1)
+
+result = solana_beach.build_contributions([
+    sb_row(Amount=250.0),
+    sb_row(**{"Form Type": "460-A  Recipient Committee Campaign Statement - Amendment", "Amendment #": "1",
+              "Filing Date": 46300.0, "Amount": 200.0}),
+])
+check("the newest amendment of a report replaces the original", [c["amount"] for c in result], [200.0])
+
+late = {"Form Type": "497  24-hour Contribution Report", "Filing Period Covered": "",
+        "Transaction Type": "Contribution Received", "Filing Date": 46280.0}
+result = solana_beach.build_contributions([sb_row(), sb_row(**late, **{"Transaction Date": "09/08/2026"})])
+check("a 497 already covered by a 460 is dropped", [c["source_form"] for c in result], ["460-A"])
+result = solana_beach.build_contributions([sb_row(), sb_row(**late, **{"Transaction Date": "10/01/2026"})])
+check("a 497 after the last 460 is kept", sorted(c["source_form"] for c in result), ["460-A", "497"])
+
+older_file = [sb_row(Amount=100.0)]
+newer_file = [sb_row(Amount=100.0), sb_row(**{"Filing Date": 46400.0, "Amount": 75.0})]
+combined = solana_beach.combine_exports([newer_file, older_file])
+check("a filing in two exports is taken once", sorted(r["Amount"] for r in combined), [75.0, 100.0])
 
 # ===== Report =====
 

@@ -10,7 +10,7 @@ Each city gets its own file, `data/contributions/<city>.csv`, next to a small
 | `committee_id` | State (FPPC) committee ID | `1460125` |
 | `committee_name` | Committee name as filed | `Pat Lee for Council 2026` |
 | `committee_type` | `candidate`, `measure`, `general`, `primarily-formed`, or blank | `candidate` |
-| `source_form` | `460-A` (regular report, Schedule A) or `497` (late, 24-hour report) | `460-A` |
+| `source_form` | `460-A` (regular report, Schedule A), `460-C` (gifts of goods or services, Schedule C) or `497` (late, 24-hour report) | `460-A` |
 | `filing_id` | The filing's ID in the city's system | `300072408` |
 | `contributor_name` | "First Last" for people, the full name for groups | `Amit Agarwal` |
 | `contributor_type` | `person`, `committee`, `party`, `small-contributor-committee`, `other` | `person` |
@@ -22,6 +22,10 @@ Each city gets its own file, `data/contributions/<city>.csv`, next to a small
 | `date` | Date received, `YYYY-MM-DD` | `2026-10-12` |
 | `amount` | Dollars | `500.0` |
 | `filing_url` | A page where a reader can check the original filing | `https://efile.sandiego.gov/...` |
+
+Solana Beach's export has no committee IDs and no donor city, state, ZIP,
+employer or occupation. Its `committee_id` is made from the committee name
+(`sb-...`), and those donor columns stay blank.
 
 ## Rules
 
