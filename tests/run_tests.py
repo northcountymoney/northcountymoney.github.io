@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "fetch"))
 import contribution_format  # noqa: E402
 import san_diego  # noqa: E402
 import build_site_data  # noqa: E402
+import check_new_filings  # noqa: E402
 
 failures = []
 
@@ -174,6 +175,64 @@ check("top donors are combined and sorted", committee["top_donors"],
       [{"name": "Amit Agarwal", "amount": 350.0}, {"name": "Jo Park", "amount": 50.0}])
 check("blank employers are left out of top employers", committee["top_employers"],
       [{"name": "SmallBoard.com", "amount": 350.0}])
+
+# ===== New-filing checker: Del Mar page =====
+
+DEL_MAR_SAMPLE = (
+    '<h2 class="subhead1">Terry Gaasterland&nbsp;</h2><ul>'
+    '<li><a href="https://www.delmar.ca.us/DocumentCenter/View/8213/T-Gaasterland-Form-501-redacted">Form 501&nbsp;</a></li>'
+    '<li><a href="/DocumentCenter/View/8283/T-Gaasterland-Form-460-Redacted">Form 460 September Filing</a></li></ul>'
+    '<h2 class="subhead1">Steve Quirk</h2><ul>'
+    '<li><a href="/DocumentCenter/View/9001/S-Quirk-Form-497">Form 497 <b>Late</b> Report</a></li></ul>'
+    '<a href="/858/Other-Page">Form 460 guide</a>'
+)
+found = check_new_filings.del_mar_filings_from_html(DEL_MAR_SAMPLE)
+check("Del Mar: only 460/496/497 document links are kept", found, [
+    {"city": "Del Mar", "committee": "Terry Gaasterland", "filing_name": "Form 460 September Filing",
+     "url": "https://www.delmar.ca.us/DocumentCenter/View/8283/T-Gaasterland-Form-460-Redacted"},
+    {"city": "Del Mar", "committee": "Steve Quirk", "filing_name": "Form 497 Late Report",
+     "url": "https://www.delmar.ca.us/DocumentCenter/View/9001/S-Quirk-Form-497"},
+])
+
+# ===== New-filing checker: Encinitas folder listing =====
+
+entries = [
+    {"name": "Form 410 - Initial - Ehlers", "entryId": 1, "type": -2},
+    {"name": "Form 460 09-20-2026 to 10-17-2026 Ehlers", "entryId": 2, "type": -2},
+    {"name": "Old 460s", "entryId": 3, "type": 0},
+]
+check("Encinitas: only contribution-form documents are kept",
+      check_new_filings.encinitas_filings_from_listing("Ehlers, Bruce - Mayor", entries),
+      [{"city": "Encinitas", "committee": "Ehlers, Bruce - Mayor",
+        "filing_name": "Form 460 09-20-2026 to 10-17-2026 Ehlers",
+        "url": "https://portal.laserfiche.com/Portal/DocView.aspx?id=2&repo=r-d8c5c08d"}])
+
+# ===== New-filing checker: remembering and listing =====
+
+seen = [{"city": "Del Mar", "committee": "A", "filing_name": "Form 460", "url": "u1", "entered": "yes"}]
+found = [{"city": "Del Mar", "committee": "A", "filing_name": "Form 460", "url": "u1"},
+         {"city": "Del Mar", "committee": "B", "filing_name": "Form 497", "url": "u2"}]
+merged = check_new_filings.merge_new_filings(seen, found)
+check("known filings keep their entered mark", merged[0]["entered"], "yes")
+check("new filings start as not entered", [f["url"] for f in merged if f["entered"] == "no"], ["u2"])
+checklist = check_new_filings.checklist_of_filings_to_enter(merged)
+check("checklist lists only filings not entered", ("u2" in checklist, "u1" in checklist), (True, False))
+check("nothing to enter gives an empty checklist",
+      check_new_filings.checklist_of_filings_to_enter(seen), "")
+
+# ===== Contribution file checker =====
+
+import check_contribution_files  # noqa: E402
+
+good_row = shared_row(committee_name="A", contributor_zip="92014", filing_url="https://example.gov/1")
+check("a good row has no problems", check_contribution_files.problems_in_row(good_row), [])
+bad_row = dict(good_row, date="10/12/2026", amount="$250", contributor_zip="92014-1234",
+               contributor_city="12 Camino Del Mar", filing_url="")
+check("a bad row lists each problem", len(check_contribution_files.problems_in_row(bad_row)), 5)
+
+# Every real data file must pass too
+for real_file in sorted(check_contribution_files.CONTRIBUTIONS_FOLDER.glob("*.csv")):
+    check(f"{real_file.name} passes the checks", check_contribution_files.problems_in_file(real_file), [])
 
 # ===== Report =====
 
