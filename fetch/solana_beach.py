@@ -3,13 +3,15 @@
 Solana Beach's filing portal (CampaignDocs eRetrieval) forbids robots, so
 after each filing deadline the owner downloads its Advanced Search results
 ("Show Transactions", then "Export Search Results To Excel") and saves the
-file in data/solana-beach-exports/. This script:
+file in data/solana-beach-exports/ on their own computer. The exports name
+every donor, so that folder is never committed. This script:
 
   1. reads every saved export (older .xls files),
   2. keeps contributions received (Form 460 Schedules A and C, Form 497),
   3. keeps only the newest amendment of each report that lists transactions,
   4. drops 497 rows that were later repeated on a 460 (to avoid counting twice),
-  5. writes them in the shared format to data/contributions/solana-beach.csv.
+  5. sums individual donors' gifts per filing, so no person is named,
+  6. writes them in the shared format to data/contributions/solana-beach.csv.
 
 The export has no committee IDs and no donor city, ZIP, employer or
 occupation, so those columns stay blank and the committee ID is made from
@@ -23,7 +25,7 @@ import datetime
 import re
 from pathlib import Path
 
-from contribution_format import clean_text, write_about, write_csv
+from contribution_format import clean_text, lump_individual_contributions, write_about, write_csv
 
 # ----- Settings -----
 CITY_NAME = "Solana Beach"
@@ -48,6 +50,15 @@ CONTRIBUTION_TYPES = {
 }
 
 EXCEL_START_DATE = datetime.date(1899, 12, 30)  # Excel stores dates as days since this day
+
+# Words that mark a donor as a group (business, committee, union...) rather than a person.
+# A name without one is treated as a person, so a person is never named by mistake.
+GROUP_NAME_PATTERN = re.compile(
+    r"\b(inc|llc|l\.l\.c|llp|lp|corp|corporation|company|co|pac|committee|campaign|association|"
+    r"union|local|party|foundation|coalition|federation|council|club|properties|investments|"
+    r"management|communities|capital|city of|for)\b",
+    re.IGNORECASE,
+)
 
 
 # ===== Reading the saved exports =====
@@ -122,6 +133,21 @@ def period_end(period_text):
     return us_date_to_iso(parts[-1]) if len(parts) == 2 else ""
 
 
+def excel_date_to_iso(excel_days):
+    """Excel's day number (46288.5) becomes "2026-09-23"; anything else becomes blank."""
+    try:
+        return (EXCEL_START_DATE + datetime.timedelta(days=int(float(excel_days)))).isoformat()
+    except (TypeError, ValueError):
+        return ""
+
+
+def contributor_type_from_name(entity_name):
+    """The export has no donor type, so guess from the name: "other" for groups, else "person"."""
+    if GROUP_NAME_PATTERN.search(entity_name):
+        return "other"
+    return "person"
+
+
 def committee_id_from_name(filer_name):
     """The export has no state ID, so make a stable one from the name."""
     slug = re.sub(r"[^a-z0-9]+", "-", filer_name.lower()).strip("-")
@@ -169,9 +195,9 @@ def convert_row(row, source_form):
         "committee_name": filer_name,
         "committee_type": committee_type_from_name(filer_name),
         "source_form": source_form,
-        "filing_id": "",
+        "filing_id": excel_date_to_iso(row["Filing Date"]),  # no ID in the export; the filing date finds it
         "contributor_name": clean_text(row["Entity Name"]),
-        "contributor_type": "",
+        "contributor_type": contributor_type_from_name(clean_text(row["Entity Name"])),
         "contributor_city": "",
         "contributor_state": "",
         "contributor_zip": "",
@@ -206,6 +232,9 @@ def build_contributions(rows):
             continue  # already counted on a Form 460
         contributions.append(convert_row(row, source_form))
 
+    # Individual donors are summed, never named
+    contributions = lump_individual_contributions(contributions)
+
     # A stable order (committee, then date) so the file diffs cleanly
     contributions.sort(key=lambda c: (c["committee_name"], c["date"], c["contributor_name"], c["amount"]))
     return contributions
@@ -228,7 +257,7 @@ def main():
         "years": "2022-" + str(datetime.date.today().year),
         "fetched_at": export_files[0].name[:10],
         "note": "From the city's Excel export, saved by hand. The export does not include donor city, ZIP, employer or occupation.",
-        "contribution_count": len(contributions),
+        "row_count": len(contributions),  # individual gifts are summed, so rows are not gifts
     }, OUTPUT_ABOUT)
     print(f"Wrote {len(contributions)} Solana Beach contributions from {len(export_files)} export(s)")
 

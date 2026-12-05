@@ -123,6 +123,7 @@
 
   <footer>
     <p>These are public records, shown as each committee filed them. Committees can amend their reports later, so always check the original filing linked on each card. Street addresses are never shown.</p>
+    <p>To respect donors' privacy, gifts from individual people are added together as "Individual contributions" and never named. Businesses, committees, unions and other groups are named as filed.</p>
     <p id="source-notes"></p>
     <p>This site loads nothing from other websites and keeps no record of your visit.</p>
   </footer>
@@ -246,11 +247,11 @@
     // Ballot-measure committees: say what the measure was
     for (const measure of committee.measures || []) card.append(measureNote(measure));
 
-    // Headline facts: type, total, count, dates
+    // Headline facts: type, total, dates (no count: individual gifts are summed, so rows aren't gifts)
     const facts = make("p", { class: "facts" });
     facts.append(make("span", { class: "type-label", text: TYPE_LABELS[committee.committee_type] || "Committee" }));
     facts.append(make("span", { class: "total", text: dollars(committee.total) }));
-    facts.append(` raised from ${committee.contribution_count.toLocaleString()} contributions, ${monthAndYear(committee.first_date)} to ${monthAndYear(committee.last_date)}`);
+    facts.append(` raised, ${monthAndYear(committee.first_date)} to ${monthAndYear(committee.last_date)}`);
     card.append(facts);
 
     // Where the money came from
@@ -260,12 +261,9 @@
       card.append(make("p", { class: "facts", text: "This city's records don't include where donors live." }));
     }
 
-    // Folded-away detail: top donors and employers
+    // Folded-away detail: top donors (people are summed as "Individual contributions", never named)
     if (committee.top_donors.length) {
       card.append(make("details", {}, [make("summary", { text: "Top donors" }), amountTable(committee.top_donors)]));
-    }
-    if (committee.top_employers.length) {
-      card.append(make("details", {}, [make("summary", { text: "Top employers of donors" }), amountTable(committee.top_employers)]));
     }
 
     card.append(make("p", {}, [make("a", { href: committee.filing_url, rel: "noopener", text: "See the original filings" })]));

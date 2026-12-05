@@ -80,17 +80,49 @@ check("groups keep their full name",
 check("IND means a person", contribution_format.contributor_type_from_code("IND"), "person")
 check("an unknown code is 'other'", contribution_format.contributor_type_from_code("XYZ"), "other")
 
+# ===== Individual donors are summed, never named =====
+
+def person_row(**changes):
+    """A shared-format row for one person's gift."""
+    row = {"city": "Encinitas", "committee_id": "1", "committee_name": "Pat Lee for Council",
+           "committee_type": "candidate", "source_form": "460-A", "filing_id": "f1",
+           "contributor_name": "Jo Park", "contributor_type": "person",
+           "contributor_city": "Encinitas", "contributor_state": "CA", "contributor_zip": "92024",
+           "contributor_employer": "Self", "contributor_occupation": "Dentist",
+           "date": "2026-10-01", "amount": 100.0, "filing_url": "https://example.gov/f1"}
+    row.update(changes)
+    return row
+
+
+lumped = contribution_format.lump_individual_contributions([
+    person_row(amount=100.0, date="2026-10-01"),
+    person_row(contributor_name="Ann Lee", amount=50.5, date="2026-10-09"),
+    person_row(contributor_zip="92075", contributor_city="Solana Beach", amount=25.0),
+    person_row(filing_id="f2", amount=10.0),
+    person_row(contributor_name="Builders PAC", contributor_type="committee", amount=500.0),
+])
+people = [row for row in lumped if row["contributor_type"] == "person"]
+check("people are summed per filing and place", sorted(row["amount"] for row in people), [10.0, 25.0, 150.5])
+check("no person is named", {row["contributor_name"] for row in people}, {"Individual contributions"})
+check("employer and occupation are dropped",
+      {(row["contributor_employer"], row["contributor_occupation"]) for row in people}, {("", "")})
+check("a sum is dated with its latest gift",
+      [row["date"] for row in people if row["amount"] == 150.5], ["2026-10-09"])
+check("groups stay named", [row["contributor_name"] for row in lumped if row["contributor_type"] != "person"],
+      ["Builders PAC"])
+check("the total is unchanged", round(sum(row["amount"] for row in lumped), 2), 685.5)
+
 # ===== San Diego: a regular contribution is converted fully =====
 
 result = san_diego.build_contributions([one_year(regular=[regular_row()])])
 check("one regular row gives one contribution", len(result), 1)
-check("regular row in shared format", result[0], {
+check("regular row in shared format, with the person summed and unnamed", result[0], {
     "city": "San Diego", "committee_id": "1460125",
     "committee_name": "Pat Lee for Council 2026", "committee_type": "candidate",
     "source_form": "460-A", "filing_id": "300072408",
-    "contributor_name": "Amit Agarwal", "contributor_type": "person",
+    "contributor_name": "Individual contributions", "contributor_type": "person",
     "contributor_city": "San Diego", "contributor_state": "CA", "contributor_zip": "92129",
-    "contributor_employer": "SmallBoard.com", "contributor_occupation": "CEO",
+    "contributor_employer": "", "contributor_occupation": "",
     "date": "2026-10-12", "amount": 500.0,
     "filing_url": "https://efile.sandiego.gov/public/search/campaign?state_id=1460125",
 })
@@ -104,9 +136,9 @@ check("only the amended version is kept", [c["amount"] for c in result], [450.0]
 
 # ===== San Diego: a transaction on two overlapping filings counts once =====
 
-first_filing = regular_row(e_filing_id="200", orig_e_filing_id="200", Tran_ID="abc", Amount="200.00")
-second_filing = regular_row(e_filing_id="210", orig_e_filing_id="210", Tran_ID="abc", Amount="200.00")
-other_gift = regular_row(e_filing_id="210", orig_e_filing_id="210", Tran_ID="xyz", Amount="75.00")
+first_filing = regular_row(e_filing_id="200", orig_e_filing_id="200", Tran_ID="abc", Amount="200.00", Entity_Cd="OTH")
+second_filing = regular_row(e_filing_id="210", orig_e_filing_id="210", Tran_ID="abc", Amount="200.00", Entity_Cd="OTH")
+other_gift = regular_row(e_filing_id="210", orig_e_filing_id="210", Tran_ID="xyz", Amount="75.00", Entity_Cd="OTH")
 result = san_diego.build_contributions([one_year(regular=[first_filing, second_filing, other_gift])])
 check("a refiled transaction counts once", sorted(c["amount"] for c in result), [75.0, 200.0])
 check("the newest filing's copy is kept",
@@ -143,8 +175,8 @@ def shared_row(**changes):
     """A row already in the shared format, as read back from a city CSV."""
     row = {"city": "Encinitas", "committee_id": "1", "committee_name": "Pat Lee for Council",
            "committee_type": "candidate", "filing_url": "https://example.gov/1",
-           "contributor_name": "Amit Agarwal", "contributor_city": "Encinitas",
-           "contributor_state": "CA", "contributor_employer": "SmallBoard.com",
+           "contributor_name": "Builders Inc", "contributor_type": "other", "contributor_city": "Encinitas",
+           "contributor_state": "CA", "contributor_employer": "", "contributor_occupation": "",
            "date": "2026-10-12", "amount": "100"}
     row.update(changes)
     return row
@@ -163,20 +195,20 @@ check("no city or state is unknown",
 summaries = build_site_data.summarize_committees([
     shared_row(amount="100", date="2026-10-12"),
     shared_row(amount="250", date="2026-03-01", contributor_city="Reno", contributor_state="NV"),
-    shared_row(amount="50", date="", contributor_name="Jo Park", contributor_employer=""),
+    shared_row(amount="50", date="", contributor_name="Individual contributions", contributor_type="person"),
 ])
 committee = summaries[0]
 check("one committee summary", len(summaries), 1)
 check("total adds every contribution", committee["total"], 400.0)
-check("count includes every contribution", committee["contribution_count"], 3)
 check("first and last dates ignore blanks", (committee["first_date"], committee["last_date"]),
       ("2026-03-01", "2026-10-12"))
 check("origins add up by place", committee["origins"],
       {"this_city": 150.0, "elsewhere_in_ca": 0.0, "out_of_state": 250.0, "unknown": 0.0})
 check("top donors are combined and sorted", committee["top_donors"],
-      [{"name": "Amit Agarwal", "amount": 350.0}, {"name": "Jo Park", "amount": 50.0}])
-check("blank employers are left out of top employers", committee["top_employers"],
-      [{"name": "SmallBoard.com", "amount": 350.0}])
+      [{"name": "Builders Inc", "amount": 350.0}, {"name": "Individual contributions", "amount": 50.0}])
+check("a person row is never shown by name, even if a name slipped in",
+      build_site_data.donor_name(shared_row(contributor_name="Jo Park", contributor_type="person")),
+      "Individual contributions")
 
 # ===== Website summary: measures linked to committees =====
 
@@ -257,6 +289,14 @@ check("a good row has no problems", check_contribution_files.problems_in_row(goo
 bad_row = dict(good_row, date="10/12/2026", amount="$250", contributor_zip="92014-1234",
                contributor_city="12 Camino Del Mar", filing_url="")
 check("a bad row lists each problem", len(check_contribution_files.problems_in_row(bad_row)), 5)
+named_person = dict(good_row, contributor_type="person", contributor_name="Jo Park")
+check("a named person is rejected", len(check_contribution_files.problems_in_row(named_person)), 1)
+person_with_job = dict(good_row, contributor_type="person", contributor_name="Individual contributions",
+                       contributor_occupation="Dentist")
+check("a summed person row with an occupation is rejected",
+      len(check_contribution_files.problems_in_row(person_with_job)), 1)
+summed_people = dict(good_row, contributor_type="person", contributor_name="Individual contributions")
+check("a summed person row passes", check_contribution_files.problems_in_row(summed_people), [])
 
 # Every real data file must pass too
 for real_file in sorted(check_contribution_files.CONTRIBUTIONS_FOLDER.glob("*.csv")):
@@ -290,7 +330,7 @@ def sb_row(**changes):
     row = {"Filer Name": "Pat Lee for Solana Beach City Council 2026",
            "Form Type": "460  Recipient Committee Campaign Statement, Form 460", "Amendment #": "0",
            "Filing Date": 46288.5, "Filing Period Covered": "7/1/2026 - 9/19/2026",
-           "Entity Name": "Amanda Wallace", "Transaction Type": "Monetary Contributions Received",
+           "Entity Name": "Seaside Bakery Inc", "Transaction Type": "Monetary Contributions Received",
            "Transaction Date": "07/01/2026", "Amount": 250.0}
     row.update(changes)
     return row
@@ -299,17 +339,25 @@ def sb_row(**changes):
 check("US dates become ISO", solana_beach.us_date_to_iso("08/16/2022"), "2022-08-16")
 check("a date range is not a date", solana_beach.us_date_to_iso("06/18/2024 - 12/31/2024"), "")
 check("a period's end date", solana_beach.period_end("7/1/2024 - 9/21/2024"), "2024-09-21")
+check("Excel day numbers become dates", solana_beach.excel_date_to_iso(46288.5), "2026-09-23")
+check("a blank filing date stays blank", solana_beach.excel_date_to_iso(""), "")
+check("a plain name is a person", solana_beach.contributor_type_from_name("G. Darrel Macey"), "person")
+check("a family trust is treated as people", solana_beach.contributor_type_from_name("Barrett Family Trust"), "person")
+for group_name in ["Belly Up Tavern, Inc.", "Fenway Asset Management LLC", "City of Solana Beach",
+                   "Tasha Boerner Horvath for Assembly 2022", "Mission Capital Properties"]:
+    check(f"{group_name!r} is a group", solana_beach.contributor_type_from_name(group_name), "other")
 check("committee IDs come from the name",
       solana_beach.committee_id_from_name("Yes on Measure S"), "sb-yes-on-measure-s")
 check("measure committees are recognized", solana_beach.committee_type_from_name("Yes on Measure S"), "measure")
 check("other committees are candidates",
       solana_beach.committee_type_from_name("Lesa Heebner for Mayor 2024"), "candidate")
 
-result = solana_beach.build_contributions([sb_row()])
+result = solana_beach.build_contributions([sb_row(**{"Entity Name": "Amanda Wallace"})])
 check("a Solana Beach contribution in shared format", result[0], {
     "city": "Solana Beach", "committee_id": "sb-pat-lee-for-solana-beach-city-council-2026",
     "committee_name": "Pat Lee for Solana Beach City Council 2026", "committee_type": "candidate",
-    "source_form": "460-A", "filing_id": "", "contributor_name": "Amanda Wallace", "contributor_type": "",
+    "source_form": "460-A", "filing_id": "2026-09-23", "contributor_name": "Individual contributions",
+    "contributor_type": "person",
     "contributor_city": "", "contributor_state": "", "contributor_zip": "",
     "contributor_employer": "", "contributor_occupation": "", "date": "2026-07-01", "amount": 250.0,
     "filing_url": solana_beach.SOURCE_PAGE,

@@ -13,6 +13,9 @@ from pathlib import Path
 # A value starting with a house number, like "5300 Marlborough Drive"
 STREET_NUMBER_PATTERN = re.compile(r"^\s*\d+\s+\w")
 
+# Individual donors are never named: their gifts are added up under this name
+INDIVIDUAL_CONTRIBUTIONS = "Individual contributions"
+
 # ----- The columns, in the order they appear in the CSV -----
 FIELDS = [
     "city",               # "San Diego", "Solana Beach", "Encinitas" or "Del Mar"
@@ -21,7 +24,7 @@ FIELDS = [
     "committee_type",     # candidate, measure, general, primarily-formed, or blank
     "source_form",        # "460-A" (regular report) or "497" (late, 24-hour report)
     "filing_id",          # The filing's ID in the city's system
-    "contributor_name",   # "First Last" for people, the full name for groups
+    "contributor_name",   # The group's name; people are summed as "Individual contributions"
     "contributor_type",   # person, committee, party, small-contributor-committee, other
     "contributor_city",
     "contributor_state",
@@ -104,6 +107,37 @@ def person_or_group_name(first_name, last_name):
     first = clean_text(first_name)
     last = clean_text(last_name)
     return f"{first} {last}".strip()
+
+
+def lump_individual_contributions(contributions):
+    """Replace each individual donor's row with sums that name no one.
+
+    People's gifts on the same filing, from the same city, state and ZIP, are
+    added into one "Individual contributions" row dated with the latest gift.
+    Employer and occupation are dropped, since they can point to one person.
+    Groups (businesses, committees, parties, unions) stay named, row by row.
+    """
+    group_rows = []
+    sums = {}
+    for row in contributions:
+        # Groups are kept exactly as filed
+        if row["contributor_type"] != "person":
+            group_rows.append(row)
+            continue
+
+        # Start a sum the first time this filing and place appear
+        key = (row["city"], row["committee_id"], row["source_form"], row["filing_id"], row["filing_url"],
+               row["contributor_city"], row["contributor_state"], row["contributor_zip"])
+        if key not in sums:
+            sums[key] = dict(row, contributor_name=INDIVIDUAL_CONTRIBUTIONS,
+                             contributor_employer="", contributor_occupation="", date="", amount=0.0)
+
+        # Add this gift to its sum
+        lumped = sums[key]
+        lumped["amount"] = round(lumped["amount"] + float(row["amount"] or 0), 2)
+        lumped["date"] = max(lumped["date"], row["date"])
+
+    return group_rows + list(sums.values())
 
 
 def write_csv(rows, csv_path):
