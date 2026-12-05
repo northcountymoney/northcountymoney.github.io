@@ -27,7 +27,7 @@ Cal-Access. Small-city filings are not: they sit in PDFs and city portals.
 | Solana Beach | [CampaignDocs eRetrieval](https://www.southtechhosting.com/SolanaBeachCity/CampaignDocsWebRetrieval/) | Excel export saved by hand in `data/solana-beach-exports/` (the host's robots.txt forbids robots; not committed, since it names donors), read by `fetch/solana_beach.py` |
 | Encinitas | [Laserfiche portal](https://portal.laserfiche.com/Portal/Browse.aspx?id=695891&repo=r-d8c5c08d) | PDFs, entered by hand |
 | Del Mar | [Campaign Filings page](https://www.delmar.ca.us/858/Campaign-Filings) | PDFs, entered by hand |
-| Oceanside, Carlsbad, Escondido, Poway | NetFile public portal ([Oceanside](https://public.netfile.com/pub2/?AID=OCN), [Carlsbad](https://public.netfile.com/pub2/?AID=CAR), [Escondido](https://public.netfile.com/pub2/?AID=ESC), [Poway](https://public.netfile.com/pub2/?AID=POWAY)) | `fetch/netfile.py`, automatic (electronic filings only; Poway's before 2021 are in Laserfiche and not included) |
+| Oceanside, Carlsbad, Escondido, Poway | NetFile public portal ([Oceanside](https://public.netfile.com/pub2/?AID=OCN), [Carlsbad](https://public.netfile.com/pub2/?AID=CAR), [Escondido](https://public.netfile.com/pub2/?AID=ESC), [Poway](https://public.netfile.com/pub2/?AID=POWAY)) | `fetch/netfile.py`, run on the owner's computer or from yearly files saved by hand in `data/netfile-exports/` (NetFile challenges GitHub's servers; electronic filings only; Poway's before 2021 are in Laserfiche and not included) |
 
 ## Running it
 

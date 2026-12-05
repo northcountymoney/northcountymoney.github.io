@@ -22,9 +22,11 @@ Del Mar, Solana Beach, Encinitas, Carlsbad, Oceanside, Escondido and Poway
   Oceanside, Carlsbad, Escondido and Poway and writes one CSV per city. It
   checks robots.txt first and finds sheets and columns by name, refusing to
   write a city whose files lack a needed column. `--check-only` prints sheet
-  and column names (the "Check NetFile format" Action runs it on PRs that
-  change the fetcher). NetFile's robots.txt allows plain scripts but blocks AI
-  agents, so never open NetFile pages from Claude; read the Action's log.
+  and column names. NetFile's robots.txt allows plain scripts but blocks AI
+  agents, so never open NetFile pages from Claude. Cloudflare challenges
+  GitHub Actions (403 "Just a moment..."), so it is not in the daily Action;
+  never try to get around the challenge. Files saved by hand in the gitignored
+  `data/netfile-exports/` (`efile_<code>_<year>.zip`) are used instead.
 - `fetch/build_site_data.py` shrinks all city CSVs into `site-data.json`, which
   `index.html` (the whole site, one file) reads.
 - `fetch/check_new_filings.py` lists Del Mar and Encinitas PDF filings in

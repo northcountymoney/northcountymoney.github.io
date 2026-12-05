@@ -28,11 +28,9 @@ jobs:
       - name: Fetch San Diego
         run: python3 fetch/san_diego.py
 
-      # Oceanside, Carlsbad, Escondido and Poway: NetFile's yearly exports
-      # (a failure here keeps those cities' old data and must not block the rest)
-      - name: Fetch NetFile cities
-        continue-on-error: true
-        run: python3 fetch/netfile.py
+      # Oceanside, Carlsbad, Escondido and Poway are not fetched here: NetFile
+      # answers GitHub's servers with a Cloudflare bot challenge, which we
+      # don't try to get around (see fetch/netfile.py)
 
       # Solana Beach is not fetched here: its exports name donors, so they stay
       # off GitHub and the owner commits only the summed CSV (ENTERING-FILINGS.md)

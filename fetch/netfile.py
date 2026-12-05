@@ -14,6 +14,12 @@ city and year. This script:
 
 If a city's file can't be read, that city's old CSV is left untouched.
 
+NetFile sits behind Cloudflare, which answers GitHub's servers with a bot
+challenge (HTTP 403, "Just a moment..."). This script never tries to get
+around that. Instead, a yearly file saved by hand from NetFile's portal into
+data/netfile-exports/ (named like efile_CAR_2026.zip) is used in place of a
+download. That folder is ignored by git, since the files name donors.
+
 Run it with:     python3 fetch/netfile.py
 Check only:      python3 fetch/netfile.py --check-only
                  (downloads and prints each file's sheet and column names and
@@ -61,6 +67,7 @@ USER_AGENT = "NorthCountyMoney-data/0.1 (non-commercial public-interest project;
 POLITE_PAUSE_SECONDS = 5  # between downloads
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+SAVED_EXPORTS_FOLDER = REPO_ROOT / "data" / "netfile-exports"  # hand-saved files; never committed
 OUTPUT_FOLDER = REPO_ROOT / "data" / "contributions"
 
 # Sheets are found by a piece of their name, so small renames don't break things
@@ -329,7 +336,13 @@ def read_workbook(file_name, file_bytes):
 
 def download_year(agency_code, year):
     """One city's year as {"regular", "late", "summary"} rows, or None if NetFile has no file."""
-    zip_bytes = fetch_url(YEARLY_EXPORT.format(agency_code=agency_code, year=year))
+    # A file saved by hand wins; otherwise download it (pausing first, to be polite)
+    saved_file = SAVED_EXPORTS_FOLDER / f"efile_{agency_code}_{year}.zip"
+    if saved_file.exists():
+        zip_bytes = saved_file.read_bytes()
+    else:
+        time.sleep(POLITE_PAUSE_SECONDS)
+        zip_bytes = fetch_url(YEARLY_EXPORT.format(agency_code=agency_code, year=year))
     if zip_bytes is None:
         return None
 
@@ -388,7 +401,6 @@ def main():
         try:
             years_of_sheets = []
             for year in years:
-                time.sleep(POLITE_PAUSE_SECONDS)
                 sheets = download_year(agency_code, year)
                 if check_only:
                     describe_year(city_name, year, sheets)
