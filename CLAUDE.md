@@ -14,6 +14,10 @@ reference. Personal, non-commercial side project.
   helpers; `data/schema.md` documents it. Every source converts into it.
 - `fetch/san_diego.py` downloads eFile-SD's yearly CAL-format XLSX files and
   writes `data/contributions/san-diego.csv`. Only `openpyxl` is needed (`requirements.txt`).
+- `fetch/solana_beach.py` reads the hand-saved eRetrieval exports in
+  `data/solana-beach-exports/*.xls` (needs `xlrd`) and writes
+  `data/contributions/solana-beach.csv`. The export has no donor location,
+  employer or committee ID.
 - `fetch/build_site_data.py` shrinks all city CSVs into `site-data.json`, which
   `index.html` (the whole site, one file) reads.
 - `fetch/check_new_filings.py` lists Del Mar and Encinitas PDF filings in

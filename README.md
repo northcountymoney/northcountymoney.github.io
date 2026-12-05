@@ -23,7 +23,7 @@ Cal-Access. Small-city filings are not: they sit in PDFs and city portals.
 | City | Where filings live | How they get here |
 | --- | --- | --- |
 | San Diego | [eFile-SD bulk export](https://efile.sandiego.gov/public/search/campaign/bulk-export) | `fetch/san_diego.py`, automatic |
-| Solana Beach | [CampaignDocs eRetrieval](https://www.southtechhosting.com/SolanaBeachCity/CampaignDocsWebRetrieval/) | Excel export downloaded by hand (the host's robots.txt forbids robots) |
+| Solana Beach | [CampaignDocs eRetrieval](https://www.southtechhosting.com/SolanaBeachCity/CampaignDocsWebRetrieval/) | Excel export saved by hand in `data/solana-beach-exports/` (the host's robots.txt forbids robots), read by `fetch/solana_beach.py` |
 | Encinitas | [Laserfiche portal](https://portal.laserfiche.com/Portal/Browse.aspx?id=695891&repo=r-d8c5c08d) | PDFs, entered by hand |
 | Del Mar | [Campaign Filings page](https://www.delmar.ca.us/858/Campaign-Filings) | PDFs, entered by hand |
 
