@@ -1,1 +1,3 @@
 city,committee_id,committee_name,committee_type,source_form,filing_id,contributor_name,contributor_type,contributor_city,contributor_state,contributor_zip,contributor_employer,contributor_occupation,date,amount,filing_url
+Encinitas,1490175,Bruce Ehlers for Encinitas Mayor 2026,candidate,460-A,943125,Individual contributions,person,,,,,,2026-09-19,17605.00,https://portal.laserfiche.com/Portal/DocView.aspx?id=943125&repo=r-d8c5c08d
+Encinitas,1490175,Bruce Ehlers for Encinitas Mayor 2026,candidate,460-A,943125,FW Property Group,other,Encinitas,CA,92024,,,2026-08-31,250.00,https://portal.laserfiche.com/Portal/DocView.aspx?id=943125&repo=r-d8c5c08d
