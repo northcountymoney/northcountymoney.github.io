@@ -35,3 +35,11 @@ Each city gets its own file, `data/contributions/<city>.csv`, next to a small
   filing is kept.
 - **Names are shown as filed.** Different spellings of one donor are not
   merged automatically.
+
+## Printed totals (`data/filing-totals.csv`)
+
+For each hand-entered filing, add one line with the total of itemized
+(Schedule A) contributions that the filing itself prints:
+`filing_url,printed_total,note`. `python3 fetch/check_filing_totals.py`
+(and the tests) add up the typed rows for that `filing_url` and flag any
+difference. Use `note` to explain a known gap, such as an unreadable row.
