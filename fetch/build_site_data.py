@@ -19,6 +19,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from contribution_format import INDIVIDUAL_CONTRIBUTIONS  # noqa: E402
+import outside_spending  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DATA_FOLDER = REPO_ROOT / "data" / "contributions"
@@ -170,6 +171,8 @@ def main():
             summarize_committees(rows),
             measures_by_committee(read_csv(MEASURES_FILE), read_csv(COMMITTEE_MEASURES_FILE)),
         ),
+        # Money groups spent on or gave to other races (Forms 496 and 497)
+        "outside_spending": outside_spending.summarize_for_site(outside_spending.read_rows()),
     }
     OUTPUT_FILE.write_text(json.dumps(site_data, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"Summarized {len(rows)} contributions into {len(site_data['committees'])} committees")

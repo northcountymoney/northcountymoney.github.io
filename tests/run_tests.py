@@ -16,6 +16,7 @@ import build_site_data  # noqa: E402
 import check_new_filings  # noqa: E402
 import check_filing_totals  # noqa: E402
 import solana_beach  # noqa: E402
+import outside_spending  # noqa: E402
 
 failures = []
 
@@ -388,6 +389,38 @@ older_file = [sb_row(Amount=100.0)]
 newer_file = [sb_row(Amount=100.0), sb_row(**{"Filing Date": 46400.0, "Amount": 75.0})]
 combined = solana_beach.combine_exports([newer_file, older_file])
 check("a filing in two exports is taken once", sorted(r["Amount"] for r in combined), [75.0, 100.0])
+
+# ===== Outside spending (Forms 496 and 497) =====
+
+def spend_row(**changes):
+    row = {"city": "Encinitas", "spender_name": "Some PAC", "source_form": "496", "filing_id": "1",
+           "date": "2026-10-17", "amount": "100.00", "action": "supports", "target": "Jo Candidate",
+           "office": "Mayor", "description": "Mailer", "printed_cumulative": "",
+           "filing_url": "https://example.org/filing-1"}
+    row.update(changes)
+    return row
+
+check("a good spending row has no problems", outside_spending.problems_in_row(spend_row()), [])
+check("an unknown action is flagged", len(outside_spending.problems_in_row(spend_row(action="loves"))), 1)
+check("a bad date is flagged", len(outside_spending.problems_in_row(spend_row(date="10/17/2026"))), 1)
+check("an amount with a dollar sign is flagged", len(outside_spending.problems_in_row(spend_row(amount="$100"))), 1)
+
+matching = [spend_row(amount="60.10", printed_cumulative="100.00"), spend_row(amount="39.90", printed_cumulative="100.00")]
+check("rows that match the printed cumulative total pass", outside_spending.cumulative_mismatches(matching), [])
+check("rows that miss the printed cumulative total are flagged",
+      len(outside_spending.cumulative_mismatches([spend_row(amount="60.10", printed_cumulative="100.00")])), 1)
+check("a filing with no printed cumulative total is skipped",
+      outside_spending.cumulative_mismatches([spend_row(amount="5.00")]), [])
+
+summary = outside_spending.summarize_for_site([
+    spend_row(amount="100.00", date="2026-10-17"),
+    spend_row(amount="50.00", date="2026-10-21"),
+    spend_row(spender_name="Other PAC", action="opposes", amount="500.00"),
+])
+check("payments by one spender on one target are added together",
+      [(e["spender"], e["amount"]) for e in summary[0]["entries"]], [("Other PAC", 500.0), ("Some PAC", 150.0)])
+check("a target's total adds every spender", summary[0]["total"], 650.0)
+check("the real spending file passes its own checks", outside_spending.all_problems(outside_spending.read_rows()), [])
 
 # ===== Report =====
 
