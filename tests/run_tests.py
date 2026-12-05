@@ -14,6 +14,7 @@ import contribution_format  # noqa: E402
 import san_diego  # noqa: E402
 import build_site_data  # noqa: E402
 import check_new_filings  # noqa: E402
+import check_filing_totals  # noqa: E402
 import solana_beach  # noqa: E402
 
 failures = []
@@ -260,6 +261,27 @@ check("a bad row lists each problem", len(check_contribution_files.problems_in_r
 # Every real data file must pass too
 for real_file in sorted(check_contribution_files.CONTRIBUTIONS_FOLDER.glob("*.csv")):
     check(f"{real_file.name} passes the checks", check_contribution_files.problems_in_file(real_file), [])
+
+# ===== Filing totals: typed rows must add up to the printed total =====
+
+typed_rows = [
+    {"filing_url": "u1", "amount": "100.10"},
+    {"filing_url": "u1", "amount": "200.20"},
+    {"filing_url": "u2", "amount": "50"},
+]
+check("rows that add up give no problems",
+      check_filing_totals.total_mismatches(typed_rows, [{"filing_url": "u1", "printed_total": "300.30"}]), [])
+check("a wrong total is flagged",
+      len(check_filing_totals.total_mismatches(typed_rows, [{"filing_url": "u2", "printed_total": "60"}])), 1)
+check("a filing with no typed rows is flagged",
+      len(check_filing_totals.total_mismatches(typed_rows, [{"filing_url": "u3", "printed_total": "10"}])), 1)
+
+# Every real filing with a printed total must add up
+real_rows = []
+for real_file in sorted(check_contribution_files.CONTRIBUTIONS_FOLDER.glob("*.csv")):
+    real_rows += check_filing_totals.read_csv(real_file)
+check("every real filing adds up to its printed total",
+      check_filing_totals.total_mismatches(real_rows, check_filing_totals.read_csv(check_filing_totals.TOTALS_FILE)), [])
 
 # ===== Solana Beach: hand-saved Excel exports =====
 

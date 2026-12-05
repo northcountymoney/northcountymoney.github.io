@@ -11,7 +11,9 @@ enter** that lists every new Form 460, 496 or 497.
    `data/schema.md`. Paste the PDF's address into `filing_url`.
 3. Never type a street address. City, state and 5-digit ZIP only.
 4. In `data/filings-seen.csv`, change that filing's `entered` to `yes`.
-5. Run `python3 fetch/check_contribution_files.py`. It points to any typo
+5. Add the filing's printed Schedule A total to `data/filing-totals.csv`, then run
+   `python3 fetch/check_filing_totals.py` to confirm your rows add up.
+6. Run `python3 fetch/check_contribution_files.py`. It points to any typo
    by file and line.
 
 To avoid counting twice: if a 497 late contribution also appears on the
