@@ -28,6 +28,12 @@ jobs:
       - name: Fetch San Diego
         run: python3 fetch/san_diego.py
 
+      # Oceanside, Carlsbad, Escondido and Poway: NetFile's yearly exports
+      # (a failure here keeps those cities' old data and must not block the rest)
+      - name: Fetch NetFile cities
+        continue-on-error: true
+        run: python3 fetch/netfile.py
+
       # Solana Beach is not fetched here: its exports name donors, so they stay
       # off GitHub and the owner commits only the summed CSV (ENTERING-FILINGS.md)
 
@@ -46,10 +52,11 @@ jobs:
       - name: Build the site summary
         run: python3 fetch/build_site_data.py
 
-      # Commit only when the data itself changed, not just the "fetched at" time
+      # Commit only when the data itself changed (including a new city's first file),
+      # not just the "fetched at" time
       - name: Commit changes
         run: |
-          if git diff --quiet -- data/contributions/*.csv data/filings-seen.csv; then
+          if [ -z "$(git status --porcelain -- 'data/contributions/*.csv' data/filings-seen.csv)" ]; then
             echo "No data changes today."
             exit 0
           fi

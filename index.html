@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>North County Money: who funds local races</title>
-<meta name="description" content="See who gives money to candidates and ballot measures in Del Mar, Solana Beach and Encinitas, with the City of San Diego for comparison.">
+<meta name="description" content="See who gives money to candidates and ballot measures in Del Mar, Solana Beach, Encinitas, Carlsbad, Oceanside, Escondido and Poway, with the City of San Diego for comparison.">
 <style>
   /* ===== Colours: warm white and calm teal; cool dark mode ===== */
   :root {
@@ -110,7 +110,7 @@
 <body>
 <main>
   <h1>North County Money</h1>
-  <p class="lead">Who funds local races. Money given to candidates and ballot measures in Del Mar, Solana Beach and Encinitas, with the City of San Diego for comparison. All figures come from public campaign filings.</p>
+  <p class="lead">Who funds local races. Money given to candidates and ballot measures in North County cities, with the City of San Diego for comparison. All figures come from public campaign filings.</p>
 
   <div class="city-picker" id="city-picker" role="group" aria-label="Choose a city"></div>
 
@@ -143,7 +143,7 @@
 <script>
 {
   // ===== Settings =====
-  const ALL_CITIES = ["Del Mar", "Solana Beach", "Encinitas", "San Diego"];
+  const ALL_CITIES = ["Del Mar", "Solana Beach", "Encinitas", "Carlsbad", "Oceanside", "Escondido", "Poway", "San Diego"];
   const SHOW_AT_MOST = 50; // committees drawn at once, to keep phones fast
 
   const TYPE_LABELS = {
@@ -344,7 +344,7 @@
 
     // A city with no data yet gets a calm note, not an empty page
     if (!siteData.committees.some(committee => committee.city === chosenCity)) {
-      committeeList.append(make("p", { class: "empty-note", text: `${chosenCity} filings are on paper or PDF, so they are being added by hand. Check back soon.` }));
+      committeeList.append(make("p", { class: "empty-note", text: `${chosenCity} filings are not loaded yet. Check back soon.` }));
       return;
     }
     if (!matching.length) {
