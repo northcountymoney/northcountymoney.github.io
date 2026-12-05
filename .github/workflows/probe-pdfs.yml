@@ -14,9 +14,9 @@ jobs:
             "https://portal.laserfiche.com/Portal/GeneratePDF10.aspx?id=$id&repo=r-d8c5c08d" \
             "https://portal.laserfiche.com/Portal/GeneratePDF10.aspx?id=$id&repo=r-d8c5c08d&pdf=true" \
             "https://portal.laserfiche.com/Portal/DocView.aspx?id=$id&repo=r-d8c5c08d"; do
-            code=$(curl -sL -m 120 -A "Mozilla/5.0" -o out/test.bin -w "%{http_code} %{content_type} %{size_download}" "$u")
-            echo "$code  $u"; file out/test.bin; mv out/test.bin "out/$(echo $u | md5sum | cut -c1-6).bin"
+            code=$(curl -sL -m 120 --max-redirs 8 -b jar -c jar -A "Mozilla/5.0" -o out/test.bin -w "%{http_code} %{content_type} %{size_download} %{url_effective}" "$u" || true)
+            echo "$code  $u"; file out/test.bin; mv out/test.bin "out/$(echo $u | md5sum | cut -c1-6).bin" || true
           done
-          curl -sL -m 60 -o out/delmar.pdf -w "delmar %{http_code} %{content_type} %{size_download}\n" "https://www.delmar.ca.us/DocumentCenter/View/12466" ; file out/delmar.pdf
+          curl -sL -m 60 -o out/delmar.pdf -w "delmar %{http_code} %{content_type} %{size_download}\n" "https://www.delmar.ca.us/DocumentCenter/View/12466" || true; file out/delmar.pdf
       - uses: actions/upload-artifact@v4
         with: {name: probe, path: out}
