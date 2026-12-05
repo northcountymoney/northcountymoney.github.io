@@ -122,6 +122,10 @@
       <option value="measure">Ballot measures</option>
       <option value="other">Other groups and PACs</option>
     </select>
+    <select id="sort-order" aria-label="Order of committees">
+      <option value="newest">Newest first</option>
+      <option value="largest">Most money raised</option>
+    </select>
   </div>
 
   <div id="committee-list" aria-live="polite"></div>
@@ -163,6 +167,7 @@
   const cityPicker = document.getElementById("city-picker");
   const searchBox = document.getElementById("search-box");
   const typeFilter = document.getElementById("type-filter");
+  const sortOrder = document.getElementById("sort-order");
   const committeeList = document.getElementById("committee-list");
   const sourceNotes = document.getElementById("source-notes");
   const outsideSpending = document.getElementById("outside-spending");
@@ -314,6 +319,15 @@
     return [committee.committee_name, ...measureWords].join(" ").toLowerCase();
   }
 
+  // Newest first: by the latest contribution's date (undated last), then by money raised.
+  // Largest first: by money raised alone.
+  function compareCommittees(first, second) {
+    if (sortOrder.value === "newest" && first.last_date !== second.last_date) {
+      return (second.last_date || "").localeCompare(first.last_date || "");
+    }
+    return second.total - first.total;
+  }
+
   // ===== The list for the chosen city =====
   function drawCommittees() {
     const searchWords = searchBox.value.trim().toLowerCase();
@@ -324,7 +338,7 @@
       committee.city === chosenCity &&
       (chosenType === "all" || typeGroup(committee) === chosenType) &&
       searchableText(committee).includes(searchWords)
-    );
+    ).sort(compareCommittees);
 
     committeeList.replaceChildren();
 
@@ -340,7 +354,8 @@
 
     for (const committee of matching.slice(0, SHOW_AT_MOST)) committeeList.append(committeeCard(committee));
     if (matching.length > SHOW_AT_MOST) {
-      committeeList.append(make("p", { class: "facts", text: `Showing the ${SHOW_AT_MOST} largest of ${matching.length}. Search to find others.` }));
+      const shownWhich = sortOrder.value === "newest" ? "newest" : "largest";
+      committeeList.append(make("p", { class: "facts", text: `Showing the ${SHOW_AT_MOST} ${shownWhich} of ${matching.length}. Search to find others.` }));
     }
   }
 
@@ -357,6 +372,7 @@
   // ===== Start-up =====
   searchBox.addEventListener("input", drawCommittees);
   typeFilter.addEventListener("change", drawCommittees);
+  sortOrder.addEventListener("change", drawCommittees);
   drawCityPicker();
 
   fetch("site-data.json")
