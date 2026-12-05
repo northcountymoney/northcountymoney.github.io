@@ -28,9 +28,8 @@ jobs:
       - name: Fetch San Diego
         run: python3 fetch/san_diego.py
 
-      # Solana Beach: rebuild from the Excel exports saved by hand
-      - name: Import Solana Beach exports
-        run: python3 fetch/solana_beach.py
+      # Solana Beach is not fetched here: its exports name donors, so they stay
+      # off GitHub and the owner commits only the summed CSV (ENTERING-FILINGS.md)
 
       # Del Mar and Encinitas: list new PDF filings (a failure here must not block San Diego)
       - name: Check for new PDF filings

@@ -2,8 +2,8 @@
 
 Hand-typed rows are easy to get slightly wrong, so this catches the common
 slips: a missing column, a date in the wrong format, an amount with a "$",
-a ZIP+4, a street address typed into the city column, or a missing link to
-the original filing.
+a ZIP+4, a street address typed into the city column, a person's name, or a
+missing link to the original filing.
 
 Run it with:  python3 fetch/check_contribution_files.py
 It prints each problem with its file and line, and exits with an error if
@@ -15,7 +15,7 @@ import re
 import sys
 from pathlib import Path
 
-from contribution_format import FIELDS, STREET_NUMBER_PATTERN
+from contribution_format import FIELDS, INDIVIDUAL_CONTRIBUTIONS, STREET_NUMBER_PATTERN
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CONTRIBUTIONS_FOLDER = REPO_ROOT / "data" / "contributions"
@@ -44,6 +44,14 @@ def problems_in_row(row):
 
     if STREET_NUMBER_PATTERN.match(row["contributor_city"]):
         problems.append("contributor_city looks like a street address; never enter street addresses")
+
+    # People are never named: only a summed "Individual contributions" row, without employer or occupation
+    if row["contributor_type"] == "person" and (
+        row["contributor_name"] != INDIVIDUAL_CONTRIBUTIONS
+        or row["contributor_employer"] or row["contributor_occupation"]
+    ):
+        problems.append(f"people are never named: use contributor_name {INDIVIDUAL_CONTRIBUTIONS!r} "
+                        "with blank employer and occupation")
 
     if not row["filing_url"].startswith("https://"):
         problems.append("filing_url must link to the original filing (https://...)")

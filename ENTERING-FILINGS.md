@@ -27,8 +27,9 @@ Solana Beach's portal forbids robots, so after each filing deadline:
    leave the fields blank, tick **Show Transactions** and click **Search**.
 2. Click **Export Search Results To Excel**.
 3. Save the file in `data/solana-beach-exports/` named with the date, like
-   `2027-01-31-export.xls`, and commit it. Older exports can stay: each
+   `2027-01-31-export.xls`. **Don't commit it:** the export names every
+   donor, so that folder is ignored by git. Older exports can stay: each
    filing is taken from the newest file that has it.
-
-The daily update (or `python3 fetch/solana_beach.py`) turns the exports into
-`data/contributions/solana-beach.csv`.
+4. Run `python3 fetch/solana_beach.py` (or send the export to Claude), and
+   commit only the updated `data/contributions/solana-beach.csv`, which sums
+   individual donors instead of naming them.
