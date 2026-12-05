@@ -1,0 +1,24 @@
+# TEMPORARY: downloads the Del Mar filing PDFs into a workflow artifact so they can be read. Not for merging.
+name: Fetch Del Mar PDFs
+on:
+  push:
+    paths: [".github/workflows/fetch-delmar-pdfs.yml"]
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir pdfs
+          grep '^Del Mar' data/filings-seen.csv | python3 -c "
+          import csv,sys
+          for i,r in enumerate(csv.reader(sys.stdin)): print(i, r[3])
+          " | while read n url; do
+            curl -sL --max-redirs 5 -A "Mozilla/5.0" -o "pdfs/$n.pdf" "$url"; sleep 3
+          done
+          ls -l pdfs; file pdfs/* | head -20
+          pip install -q pdf2image 2>/dev/null; sudo apt-get install -y -q poppler-utils >/dev/null 2>&1
+          for f in pdfs/*.pdf; do pdftoppm -r 110 -png "$f" "${f%.pdf}"; done
+          rm pdfs/*.pdf; ls pdfs | wc -l
+      - uses: actions/upload-artifact@v4
+        with: {name: delmar-pages, path: pdfs}
