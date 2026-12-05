@@ -57,3 +57,19 @@ For each hand-entered filing, add one line with the total of itemized
 `filing_url,printed_total,note`. `python3 fetch/check_filing_totals.py`
 (and the tests) add up the typed rows for that `filing_url` and flag any
 difference. Use `note` to explain a known gap, such as an unreadable row.
+
+## Outside spending (`data/independent-expenditures.csv`)
+
+Form 496 (independent expenditures) and Form 497 "contributions made" report
+money going **out**, so they have their own file, one row per payment:
+`city, spender_name, source_form (496 or 497), filing_id, date, amount,
+action (supports, opposes or gave-to), target, office, description,
+printed_cumulative, filing_url`.
+
+- `target` is the candidate (or committee, for `gave-to`) the money went for or
+  against; `office` says what they run for.
+- `printed_cumulative` is the "cumulative to date" total the filing prints,
+  repeated on each of that filing's rows; `fetch/outside_spending.py` checks
+  the rows add up to it. Leave it blank when the filing prints none.
+- The major-donor lists on a 496 are not entered: they are money given to the
+  spender, not to the race, and a 460 already reports a committee's own donors.

@@ -98,6 +98,11 @@
   td { padding: 4px 0; border-bottom: 1px solid var(--line); }
   td.amount { text-align: right; white-space: nowrap; padding-left: 12px; }
 
+  /* Spending by outside groups (independent expenditures) */
+  .outside > h2 { font-size: 1.2rem; margin: 28px 0 4px; }
+  .outside .about { color: var(--quiet-ink); font-size: 0.9rem; margin: 0 0 12px; }
+  .for-against { font-weight: 600; }
+
   .empty-note { background: var(--card); border: 1px dashed var(--line); border-radius: 12px; padding: 16px; }
   footer { color: var(--quiet-ink); font-size: 0.88rem; margin-top: 32px; border-top: 1px solid var(--line); padding-top: 16px; }
 </style>
@@ -120,6 +125,8 @@
   </div>
 
   <div id="committee-list" aria-live="polite"></div>
+
+  <section id="outside-spending" class="outside" aria-label="Spending by outside groups"></section>
 
   <footer>
     <p>These are public records, shown as each committee filed them. Committees can amend their reports later, so always check the original filing linked on each card. Street addresses are never shown.</p>
@@ -150,7 +157,7 @@
   ];
 
   // ===== Page state =====
-  let siteData = { committees: [], sources: [] };
+  let siteData = { committees: [], sources: [], outside_spending: [] };
   let chosenCity = "San Diego";
 
   const cityPicker = document.getElementById("city-picker");
@@ -158,6 +165,7 @@
   const typeFilter = document.getElementById("type-filter");
   const committeeList = document.getElementById("committee-list");
   const sourceNotes = document.getElementById("source-notes");
+  const outsideSpending = document.getElementById("outside-spending");
 
   // ===== Small helpers =====
   const dollars = amount =>
@@ -270,6 +278,36 @@
     return card;
   }
 
+  // ===== Spending by outside groups (Forms 496 and 497) =====
+  const ACTION_WORDS = { supports: "Supported by", opposes: "Opposed by", "gave-to": "Gift from" };
+
+  // One race target: who spent for or against, and how much
+  function spendingCard(target) {
+    const card = make("article", { class: "committee" });
+    card.append(make("h2", { text: target.target }));
+    card.append(make("p", { class: "facts", text: `${target.office}. ${dollars(target.total)} in total.` }));
+    const rows = target.entries.map(entry => make("tr", {}, [
+      make("td", {}, [
+        make("span", { class: "for-against", text: `${ACTION_WORDS[entry.action]} ` }),
+        entry.spender,
+        ` (${monthAndYear(entry.first_date)}) `,
+        make("a", { href: entry.filing_url, rel: "noopener", text: "filing" }),
+      ]),
+      make("td", { class: "amount", text: dollars(entry.amount) }),
+    ]));
+    card.append(make("table", {}, [make("tbody", {}, rows)]));
+    return card;
+  }
+
+  function drawOutsideSpending() {
+    outsideSpending.replaceChildren();
+    const targets = (siteData.outside_spending || []).filter(target => target.city === chosenCity);
+    if (!targets.length) return;
+    outsideSpending.append(make("h2", { text: "Spending by outside groups" }));
+    outsideSpending.append(make("p", { class: "about", text: "Groups can spend on mailers, ads and texts for or against a candidate without giving the candidate money. These come from the groups' own reports (Forms 496 and 497)." }));
+    for (const target of targets) outsideSpending.append(spendingCard(target));
+  }
+
   // A committee's name plus its measures ("measure d", summary), so searching "Measure D" finds both sides
   function searchableText(committee) {
     const measureWords = (committee.measures || []).map(m => `measure ${m.letter} ${m.summary}`);
@@ -280,6 +318,7 @@
   function drawCommittees() {
     const searchWords = searchBox.value.trim().toLowerCase();
     const chosenType = typeFilter.value;
+    drawOutsideSpending();
 
     const matching = siteData.committees.filter(committee =>
       committee.city === chosenCity &&

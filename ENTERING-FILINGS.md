@@ -19,6 +19,10 @@ enter** that lists every new Form 460, 496 or 497.
 To avoid counting twice: if a 497 late contribution also appears on the
 committee's next Form 460, enter it only once, from the 460.
 
+Form 496 (independent expenditures) and 497 "contributions made" report money
+going out, so they go in `data/independent-expenditures.csv` instead (see
+`data/schema.md`), and `python3 fetch/outside_spending.py` checks them.
+
 ## Solana Beach
 
 Solana Beach's portal forbids robots, so after each filing deadline:
